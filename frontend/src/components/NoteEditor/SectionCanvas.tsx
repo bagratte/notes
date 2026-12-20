@@ -101,6 +101,9 @@ export default function SectionCanvas({
   const [height, setHeight] = useState(initialHeight);
   const [selection, setSelection] = useState<SelectionState | null>(null);
   const [canvasMenu, setCanvasMenu] = useState<{ x: number; y: number } | null>(null);
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const copyStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (copyStatusTimer.current) clearTimeout(copyStatusTimer.current); }, []);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -276,6 +279,16 @@ export default function SectionCanvas({
   }, [regionData, strokes]);
 
   const canCopyImage = regionData !== null || strokes.length > 0;
+
+  // Briefly swap the copy button's glyph for a ✓ (or ! on failure) so the click has visible feedback.
+  const onCopyImageClick = useCallback(() => {
+    const flash = (status: "copied" | "failed") => {
+      if (copyStatusTimer.current) clearTimeout(copyStatusTimer.current);
+      setCopyStatus(status);
+      copyStatusTimer.current = setTimeout(() => setCopyStatus("idle"), 1200);
+    };
+    handleCopyImage().then(() => flash("copied"), () => flash("failed"));
+  }, [handleCopyImage]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -579,13 +592,13 @@ export default function SectionCanvas({
         ↓
       </button>
       <button
-        className={styles.copyImageBtn}
-        onClick={() => { void handleCopyImage(); }}
+        className={`${styles.copyImageBtn} ${copyStatus === "copied" ? styles.copyImageBtnCopied : ""} ${copyStatus === "failed" ? styles.copyImageBtnFailed : ""}`}
+        onClick={onCopyImageClick}
         disabled={!canCopyImage}
-        title="Copy section as image"
-        style={{ opacity: hovered ? 1 : 0, pointerEvents: hovered ? "auto" : "none" }}
+        title={copyStatus === "copied" ? "Copied!" : copyStatus === "failed" ? "Copy failed" : "Copy section as image"}
+        style={{ opacity: hovered || copyStatus !== "idle" ? 1 : 0, pointerEvents: hovered ? "auto" : "none" }}
       >
-        ⧉
+        {copyStatus === "copied" ? "✓" : copyStatus === "failed" ? "!" : "⧉"}
       </button>
       <button
         className={styles.deleteBtn}

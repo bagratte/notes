@@ -86,6 +86,28 @@
   transition: opacity 0.15s;
 }
 
+.copyImageBtnCopied,
+.copyImageBtnFailed {
+  animation: copyPop 0.25s ease-out;
+}
+
+.copyImageBtnCopied {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.copyImageBtnFailed {
+  color: #d64545;
+  border-color: #d64545;
+}
+
+@keyframes copyPop {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
 .moveUpBtn:disabled,
 .moveDownBtn:disabled,
 .copyImageBtn:disabled {
